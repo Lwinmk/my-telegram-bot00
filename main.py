@@ -37,7 +37,7 @@ def keep_alive():
 API_TOKEN = os.environ.get("BOT_TOKEN")
 bot = telebot.TeleBot(API_TOKEN, threaded=True, num_threads=10)
 DB_PATH = "data.db"
-OWNER_ID = 7957905168
+OWNER_ID = 8787690820
 
 
 def db(q, p=()):
