@@ -37,7 +37,7 @@ def keep_alive():
 API_TOKEN = os.environ.get("BOT_TOKEN")
 bot = telebot.TeleBot(API_TOKEN, threaded=True, num_threads=10)
 DB_PATH = "data.db"
-OWNER_ID =8787690820
+OWNER_ID = 8787690820
 
 
 def db(q, p=()):
@@ -73,6 +73,15 @@ db(
     "CREATE TABLE IF NOT EXISTS settings (chat_id INTEGER PRIMARY KEY, rules"
     " TEXT, welcome TEXT)"
 )
+db("CREATE TABLE IF NOT EXISTS owner (id INTEGER PRIMARY KEY)")
+
+if not db("SELECT id FROM owner"):
+    db("INSERT OR REPLACE INTO owner (id) VALUES (?)", (OWNER_ID,))
+
+
+def get_owner_id():
+    res = db("SELECT id FROM owner LIMIT 1")
+    return res[0][0] if res else OWNER_ID
 
 
 # Helper Functions
@@ -126,7 +135,7 @@ def start_cmd(m):
             "▫️ /mute [time] [reason] - Mute User (Reply)\n"
             "▫️ /unmute - Mute release (Reply)\n"
             "▫️ /kick - Kick user from group (Reply)\n"
-            "▫️️ /ban - Ban user from group (Reply)\n"
+            "▫ /ban - Ban user from group (Reply)\n"
             "▫️ /warn - Warning 3 times auto mute (Reply)\n"
             "▫️ /rules - View Group Rules\n"
             "▫️ /setrules - Set Group Rules (Admin)\n"
@@ -219,9 +228,40 @@ def admin_promote_demote(m):
             bot.reply_to(m, f"❌ Error: {e}")
 
 
+@bot.message_handler(commands=["transfer"])
+def transfer_owner(m):
+    if m.from_user.id != get_owner_id():
+        return
+
+    new_owner_id = None
+    if m.reply_to_message and m.reply_to_message.from_user:
+        new_owner_id = m.reply_to_message.from_user.id
+    else:
+        parts = m.text.split()
+        if len(parts) > 1 and parts[1].isdigit():
+            new_owner_id = int(parts[1])
+
+    if not new_owner_id:
+        bot.reply_to(
+            m,
+            "အသုံးပြုပုံ: `/transfer <User_ID>` သို့မဟုတ် user message ကို reply"
+            " ပြီး `/transfer` ရိုက်ပါ။",
+            parse_mode="Markdown",
+        )
+        return
+
+    db("DELETE FROM owner")
+    db("INSERT INTO owner (id) VALUES (?)", (new_owner_id,))
+    bot.reply_to(
+        m,
+        f"✅ Owner transferred to `{new_owner_id}`.",
+        parse_mode="Markdown",
+    )
+
+
 @bot.message_handler(commands=["broadcast"])
 def bc(m):
-    if m.from_user.id != OWNER_ID:
+    if m.from_user.id != get_owner_id():
         return
 
     if m.reply_to_message:
@@ -530,4 +570,4 @@ if __name__ == "__main__":
         except Exception as e:
             print(f"Polling error: {e}")
             time.sleep(5)
-            
+        
